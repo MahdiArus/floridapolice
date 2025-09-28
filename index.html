@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -119,13 +118,6 @@
     .label{margin:12px 0 6px;color:#a0a0a0;}
     .err{color:#ff6666;font-size:12px;margin-top:6px;display:none}
 
-    .drop{
-      border:2px dashed #808080;
-      color:#cccccc;text-align:center;padding:18px;border-radius:14px;transition:.2s
-    }
-
-    .drop.dragging{background:#1a1a1a;}
-
     .row.two{display:grid;gap:16px;grid-template-columns:1fr 1fr}
     #rows{display:flex;flex-direction:column;gap:10px}
 
@@ -178,34 +170,6 @@
       .row-item{grid-template-columns:100px 110px 1fr 1fr 1fr 1fr 60px}
     }
   </style>
-
-  <!-- Tesseract OCR -->
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-<script>
-  // تهيئة Tesseract مع اللغة العربية
-  async function runOCR(file) {
-    const output = document.getElementById('finalResult');
-    output.value += "\n⏳ جاري استخراج النص من الصورة...\n";
-
-    try {
-      const { data: { text } } = await Tesseract.recognize(file, 'ara', {
-        langPath: 'https://tessdata.projectnaptha.com/4.0.0_best/', // رابط ملفات اللغة
-        logger: m => console.log(m) // لمتابعة التقدم
-      });
-      output.value += "\n" + text.trim() + "\n";
-    } catch (err) {
-      output.value += "\n❌ خطأ: " + err.message + "\n";
-    }
-  }
-
-  // تشغيل OCR عند رفع صورة
-  document.getElementById('imageInput').addEventListener('change', async function() {
-    const file = this.files[0];
-    if (file) {
-      await runOCR(file);
-    }
-  });
-</script>
 </head>
 <body>
 
@@ -233,8 +197,6 @@
   <div class="sticky-actions">
     <div class="actions">
       <button id="clearBtn" class="btn danger">وضع تفريغ/ناتج</button>
-      <label class="btn gray" for="imgInput">رفع/لصق صورة</label>
-      <input id="imgInput" type="file" accept="image/*" hidden />
     </div>
 
     <!-- وضع الإدخال -->
@@ -274,14 +236,6 @@
           <div id="deputyErr" class="err">يجب عليك كتابة الاسم مع كود</div>
         </div>
       </div>
-    </section>
-
-    <!-- منطقة السحب/اللصق -->
-    <section class="card">
-      <div id="dropArea" class="drop">
-        اسحب وأفلت صورة هنا، أو الصقها بـ <b>Ctrl+V</b>
-      </div>
-      <div class="hint small">يفضل رفع/لصق صورة عالية الجودة. أحيانًا ستحتاج لتعديل النتائج يدويًا قبل الإرسال.</div>
     </section>
 
     <!-- جدول/قائمة العناصر -->
@@ -344,7 +298,6 @@
 
   <!-- سكربت -->
   <script>
-    /* ========== عناصر DOM ========== */
     const resultBox     = document.getElementById('resultBox');
     const copyBtn       = document.getElementById('copyBtn');
     const copyToast     = document.getElementById('copyToast');
@@ -355,9 +308,6 @@
     const deputyCode    = document.getElementById('deputyCode');
     const receiverErr   = document.getElementById('receiverErr');
     const deputyErr     = document.getElementById('deputyErr');
-
-    const dropArea      = document.getElementById('dropArea');
-    const imgInput      = document.getElementById('imgInput');
 
     const rowsEl        = document.getElementById('rows');
     const addRowBtn     = document.getElementById('addRowBtn');
@@ -375,8 +325,6 @@
     const dVehicle      = document.getElementById('dVehicle');
 
     let editingIndex = null;
-
-    /* ========== بيانات ========== */
     let rows = [];
 
     const stateBadgeClass = state => {
@@ -390,19 +338,16 @@
       }
     };
 
-    /* ========== التوست ========== */
     function showToast() {
       copyToast.style.opacity = '1';
       setTimeout(() => copyToast.style.opacity = '0', 1200);
     }
 
-    /* ========== نسخ النتيجة ========== */
     copyBtn.addEventListener('click', () => {
       navigator.clipboard.writeText(resultBox.value || '')
         .then(showToast);
     });
 
-    /* ========== التحقق من المستلم/النائب ========== */
     function checkNames() {
       const rOk = receiverName.value.trim() && receiverCode.value.trim();
       const dOk = deputyName.value.trim()   && deputyCode.value.trim();
@@ -411,7 +356,6 @@
       return rOk && dOk;
     }
 
-    /* ========== توليد النتيجة ========== */
     function buildResult() {
       if (!checkNames()) return;
 
@@ -456,7 +400,6 @@
       resultBox.value = out;
     }
 
-    /* ========== رسم صف ========== */
     function renderRows(){
       rowsEl.innerHTML = '';
       rows.forEach((r, i) => {
@@ -491,21 +434,15 @@
         const delBtn = document.createElement('button');
         delBtn.className = 'btn del';
         delBtn.textContent = 'حذف';
-        delBtn.addEventListener('click', ()=>{
-          rows.splice(i,1);
-          renderRows();
-          buildResult();
-        });
+        delBtn.addEventListener('click', ()=>{ rows.splice(i,1); renderRows(); buildResult(); });
 
         row.append(sBadge, chipCode, nameBox, chipLoc, chipVehicle, editBtn, delBtn);
         rowsEl.appendChild(row);
       });
     }
 
-    /* ========== إضافة سطر (زر) ========== */
     addRowBtn.addEventListener('click', ()=> openDrawer(null));
 
-    /* ========== الدروار: فتح/إغلاق ========== */
     function openDrawer(index){
       editingIndex = index;
       if (index == null){
@@ -531,11 +468,10 @@
     drawerClose.addEventListener('click', closeDrawer);
     drawerBackdrop.addEventListener('click', closeDrawer);
 
-    /* ========== حفظ من الدروار ========== */
     drawerSave.addEventListener('click', ()=>{
       const r = {
         name: dName.value.trim(),
-        code: normalizeCode(dCode.value),
+        code: dCode.value.trim(),
         state:dState.value,
         loc:  dLoc.value,
         vehicle: dVehicle.value
@@ -550,7 +486,6 @@
       buildResult();
     });
 
-    /* ========== تفريغ الكل ========== */
     clearBtn.addEventListener('click', ()=>{
       if (!confirm('سيتم مسح جميع البيانات والنتيجة. هل أنت متأكد؟')) return;
       receiverName.value = '';
@@ -562,142 +497,7 @@
       resultBox.value = '';
     });
 
-    /* ========== OCR: لصق/رفع/سحب ========== */
-    function handleFiles(files){
-      const f = files?.[0];
-      if (f) runOCR(f);
-    }
-    imgInput.addEventListener('change', e=> handleFiles(e.target.files));
-
-    /* لصق */
-    window.addEventListener('paste', e=>{
-      const items = e.clipboardData?.items || [];
-      for (const it of items){
-        if (it.type?.startsWith('image/')){
-          handleFiles([it.getAsFile()]);
-          e.preventDefault();
-          break;
-        }
-      }
-    });
-
-    /* سحب وإفلات */
-    ;['dragenter','dragover'].forEach(ev=>{
-      dropArea.addEventListener(ev, e=>{
-        e.preventDefault(); e.stopPropagation();
-        dropArea.classList.add('dragging');
-      }, false);
-    });
-    ;['dragleave','drop'].forEach(ev=>{
-      dropArea.addEventListener(ev, e=>{
-        e.preventDefault(); e.stopPropagation();
-        dropArea.classList.remove('dragging');
-      }, false);
-    });
-    dropArea.addEventListener('drop', e=>{
-      handleFiles(e.dataTransfer?.files);
-    });
-
-    /* ========== OCR ========== */
-    async function runOCR(file){
-      dropArea.textContent = '... جاري استخراج النص ...';
-      const mode = document.querySelector('input[name="mergeMode"]:checked')?.value || 'replace';
-
-      try{
-        const pre = await preprocessImage(file);
-
-        const { data } = await Tesseract.recognize(pre, 'ara+eng', {
-          logger: m => { if (m.status==='recognizing text') dropArea.textContent = `... جاري الاستخراج ${Math.round(m.progress*100)}%`; }
-        });
-
-        const lines = (data.text||'').split('\n')
-          .map(cleanLine)
-          .filter(Boolean);
-
-        const parsed = lines.map(parseLine).filter(p=>p && p.name);
-
-        if (mode==='replace') rows = parsed;
-        else rows = rows.concat(parsed);
-
-        renderRows();
-        buildResult();
-      } catch(e){
-        console.error(e);
-        alert('تعذّر استخراج النص. جرّب صورة أوضح.');
-      } finally{
-        dropArea.innerHTML = `اسحب وأفلت صورة هنا، أو الصقها بـ <b>Ctrl+V</b>`;
-      }
-    }
-
-    /* تنظيف سطر */
-    function cleanLine(s){
-      s = s.replace(/[\u200E\u200F\u202A-\u202E]/g,''); // علامات اتجاه
-      s = s.replace(/[“”\"';:،؛]/g,' ').replace(/\s+/g,' ').trim();
-      return s;
-    }
-
-    /* تطبيع الكود */
-    function normalizeCode(t){
-      if (!t) return '';
-      t = String(t).toUpperCase().replace(/[Oo]/g,'0').replace(/[Il]/g,'1').trim();
-      t = t.replace(/\s+/g,'');
-      const m = t.match(/^([A-Z]{1,3})-?(\d{1,4})$/);
-      if (m) return m[1] + m[2];
-      return t;
-    }
-
-    /* قراءة سطر (اسم/كود) */
-    function parseLine(line){
-      let name='', code='';
-
-      if (line.includes('|')){
-        const [a,b] = line.split('|').map(s=>s.trim());
-        if (/^[A-Za-z0-9\-]+$/.test(a)) { code = normalizeCode(a); name=b; }
-        else if (/^[A-Za-z0-9\-]+$/.test(b)) { code = normalizeCode(b); name=a; }
-        else { name=line; }
-      } else {
-        const parts = line.split(' ');
-        const last  = parts[parts.length-1];
-        if (/^[A-Za-z0-9\-]+$/.test(last)) {
-          code = normalizeCode(last);
-          name = parts.slice(0,-1).join(' ');
-        } else {
-          name = line;
-        }
-      }
-
-      return { name, code, state:'في الميدان', loc:'— لا شيء —', vehicle:'— لا شيء —' };
-    }
-
-    /* تحسين صورة (رمادي/تباين بسيط) */
-    function preprocessImage(file){
-      return new Promise((resolve, reject)=>{
-        const img = new Image();
-        const url = URL.createObjectURL(file);
-        img.onload = ()=>{
-          const maxW = 1600;
-          let w=img.width, h=img.height;
-          if (w>maxW){ h=Math.round(h*(maxW/w)); w=maxW; }
-          const c = document.createElement('canvas'); c.width=w; c.height=h;
-          const ctx = c.getContext('2d');
-          ctx.drawImage(img,0,0,w,h);
-          const data = ctx.getImageData(0,0,w,h);
-          const d = data.data;
-          for (let i=0;i<d.length;i+=4){
-            const g = 0.299*d[i] + 0.587*d[i+1] + 0.114*d[i+2];
-            d[i]=d[i+1]=d[i+2]=g;
-          }
-          ctx.putImageData(data,0,0);
-          c.toBlob(b=>{ URL.revokeObjectURL(url); resolve(b); }, 'image/png', 0.95);
-        };
-        img.onerror = e=>{ URL.revokeObjectURL(url); reject(e); };
-        img.src = url;
-      });
-    }
-
-    /* تحديث النتيجة عند تغيّر حقول الأسماء */
-    [receiverName,receiverCode,deputyName,deputyCode]
-      .forEach(el=> el.addEventListener('input', buildResult));
+    [receiverName,receiverCode,deputyName,deputyCode].forEach(el=> el.addEventListener('input', buildResult));
   </script>
 </body>
 </html>
